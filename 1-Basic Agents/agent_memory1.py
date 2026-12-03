@@ -1,0 +1,46 @@
+import streamlit as st
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.knowledge.knowledge import Knowledge
+from agno.vectordb.lancedb import LanceDb
+from agno.vectordb.search import SearchType
+import os
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+os.environ["OPENAI_API_KEY"] = os.getenv("OPENAI_API_KEY")
+
+# Initialize the agent
+agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    description="You are a Thai cuisine expert!",
+    instructions=[
+        "Search your knowledge base for Thai recipes.",
+        "If the question is better suited for the web, search the web to fill in gaps.",
+        "Prefer the information in your knowledge base over the web results."
+    ],
+    knowledge=Knowledge,
+    search_knowledge=True,
+    tools=[DuckDuckGoTools()],
+    markdown=True
+)
+
+# Load knowledge base
+if agent.knowledge is not None:
+    agent.knowledge.load()
+
+# Streamlit Interface
+st.title("🥘 Thai Cuisine Expert")
+st.write("Ask me anything about Thai cuisine! From recipes to history, I've got you covered.")
+
+# User Input
+user_input = st.text_input("Enter your question:")
+
+# Display Response
+if user_input:
+    with st.spinner("Thinking..."):
+        response = agent.get_response(user_input)
+        st.markdown(response)

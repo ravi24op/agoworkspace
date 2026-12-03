@@ -1,0 +1,56 @@
+import streamlit as st
+from agno.agent import Agent
+from agno.models.openai import OpenAIChat
+from agno.knowledge.embedder.openai import OpenAIEmbedder
+from agno.knowledge.knowledge import Knowledge
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.vectordb.lancedb import LanceDb, SearchType
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+os.environ["OPENAI_API_KEY"] = os.getenv("OPENAI_API_KEY")
+
+# Initialize knowledge base
+knowledge = Knowledge(
+    vector_db=LanceDb(
+        uri="tmp/lancedb",
+        table_name="recipes",
+        search_type=SearchType.hybrid,
+        embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+    ),
+)
+
+# Load knowledge base once
+if "knowledge_loaded" not in st.session_state:
+    knowledge.insert(
+        url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf",
+        skip_if_exists=True,
+    )
+    st.session_state.knowledge_loaded = True
+
+# Initialize the agent
+agent = Agent(
+    model=OpenAIChat(id="gpt-4o"),
+    description="You are a Thai cuisine expert!",
+    instructions=[
+        "Search your knowledge base for Thai recipes.",
+        "If the question is better suited for the web, search the web to fill in gaps.",
+        "Prefer the information in your knowledge base over the web results."
+    ],
+    knowledge=knowledge,
+    search_knowledge=True,
+    tools=[DuckDuckGoTools()],
+    markdown=True,
+)
+
+# Streamlit Interface
+st.title("🥘 Thai Cuisine Expert")
+st.write("Ask me anything about Thai cuisine! From recipes to history, I've got you covered.")
+
+user_input = st.text_input("Enter your question:")
+
+if user_input:
+    with st.spinner("Thinking..."):
+        response = agent.run(user_input)
+        st.markdown(response.content)
