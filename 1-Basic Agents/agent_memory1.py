@@ -13,6 +13,20 @@ from dotenv import load_dotenv
 load_dotenv()
 os.environ["OPENAI_API_KEY"] = os.getenv("OPENAI_API_KEY")
 
+knowledge = Knowledge(
+    vector_db=LanceDb(
+        uri="tmp/lancedb",
+        table_name="recipes",
+        search_type=SearchType.hybrid,
+        embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+    ),
+)
+
+knowledge.insert(
+    url="https://agno-public.s3.amazonaws.com/recipes/ThaiRecipes.pdf",
+    skip_if_exists=True,
+)
+
 # Initialize the agent
 agent = Agent(
     model=OpenAIChat(id="gpt-4o"),
@@ -42,5 +56,5 @@ user_input = st.text_input("Enter your question:")
 # Display Response
 if user_input:
     with st.spinner("Thinking..."):
-        response = agent.get_response(user_input)
-        st.markdown(response)
+        response = agent.run(user_input)
+        st.markdown(response.content)
