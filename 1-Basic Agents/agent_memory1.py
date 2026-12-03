@@ -29,8 +29,8 @@ agent = Agent(
 )
 
 # Load knowledge base
-if agent.knowledge is not None:
-    agent.knowledge.load()
+# if agent.knowledge is not None:
+#     agent.knowledge.load()
 
 # Streamlit Interface
 st.title("🥘 Thai Cuisine Expert")
